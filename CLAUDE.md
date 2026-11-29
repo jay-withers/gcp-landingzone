@@ -91,3 +91,11 @@ direct commits to `main`.
 
 Managed by jay-withers/github-repos (`var.repos["gcp-landingzone"]`), not
 here.
+
+## Decisions not to re-litigate
+
+Changes considered and declined, one line each: what, why not, and what
+would change the answer. Reviews read this first, so they don't propose
+them again.
+
+- None yet.
