@@ -35,7 +35,6 @@ variable "projects" {
     project_id = string
     name       = string
     # Under the `apps` folder, where the pipeline identity's grants stop.
-    # Only the platform project sits at the organization root.
     in_apps_folder = optional(bool, true)
     services       = list(string)
   }))
@@ -72,10 +71,7 @@ variable "org_policies_to_adopt" {
   default     = []
 
   validation {
-    # Caught here rather than as "import target does not exist" midway
-    # through the first apply: each entry must be a constraint bootstrap
-    # manages, under the exact name the organization shows (iam.managed.* or
-    # legacy).
+    # Caught here rather than as a failed import midway through the first apply.
     condition     = alltrue([for c in var.org_policies_to_adopt : contains(keys(local.org_policies), c)])
     error_message = "Every entry in org_policies_to_adopt must be a constraint in local.org_policies (locals.tf)."
   }
@@ -138,7 +134,6 @@ variable "apps" {
   }
 
   validation {
-    # account_id is 6-30 characters: `<key>-deploy`.
     condition     = alltrue([for k in keys(var.apps) : can(regex("^[a-z][a-z0-9-]{0,22}$", k))])
     error_message = "App keys are lowercase, start with a letter, and are at most 23 characters, so `<key>-deploy` is a valid service account ID."
   }
@@ -155,7 +150,6 @@ variable "budget_amount" {
   default     = 5
 
   validation {
-    # The API's `units` is an integer; a fraction would need `nanos`.
     condition     = var.budget_amount > 0 && floor(var.budget_amount) == var.budget_amount
     error_message = "budget_amount must be a whole number above zero."
   }

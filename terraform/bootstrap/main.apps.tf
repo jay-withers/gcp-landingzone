@@ -1,13 +1,7 @@
-# Each app's deploy identity: what its repo's pipeline signs in as to plan,
-# apply and deploy. Here, applied by a person, rather than in a component CI
-# applies, because each one is a privileged identity and holds that app's
-# state prefix (main.state.tf).
-#
-# A service account rather than the GitHub principal directly, because a
-# Cloud Run domain mapping must be created by a verified owner of the domain
-# in Search Console, and only an email can be made one: add
-# `<key>-deploy@<project>.iam.gserviceaccount.com` there before the app's
-# first apply with a custom domain.
+# A service account rather than the GitHub principal, because only an email can
+# be made a verified domain owner in Search Console, which a Cloud Run domain
+# mapping needs. Add `<key>-deploy@<project>.iam.gserviceaccount.com` there
+# before the app's first apply with a custom domain.
 resource "google_service_account" "app_deploy" {
   provider = google.platform
   for_each = var.apps
@@ -29,11 +23,8 @@ resource "google_service_account_iam_member" "app_deploy_federation" {
   member             = "principal://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/subject/${each.value.subject}"
 }
 
-# Manages the app's runtime service accounts without setIamPolicy, which
-# roles/iam.serviceAccountAdmin would include: with it, the deploy identity
-# could bind any GitHub subject to itself and step round its environment's
-# main-only rules. Granting roles to an account happens on the resource
-# (a bucket, a secret, a job), never on the account.
+# Not roles/iam.serviceAccountAdmin: its setIamPolicy would let the deploy
+# identity bind any GitHub subject to itself.
 resource "google_project_iam_custom_role" "app_service_accounts" {
   provider = google.platform
   for_each = local.app_projects
@@ -75,13 +66,8 @@ resource "google_project_iam_member" "app_deploy" {
   member  = google_service_account.app_deploy[each.value.app].member
 }
 
-# GCP's counterpart of Azure's CanNotDelete lock, and stronger than a role
-# without the permission: an IAM deny policy wins over every allow, so no one
-# can delete a bucket in an app project (the store of record holding each
-# app's data), not even a project owner or an identity that grants itself
-# storage.admin. Deleting one means a person removes this policy here first.
-#
-# Applying it needs roles/iam.denyAdmin (see the README's "Manual steps").
+# A deny policy wins over every allow, so no one can delete a bucket in an app
+# project, not even an owner. Applying it needs roles/iam.denyAdmin.
 resource "google_iam_deny_policy" "no_bucket_delete" {
   provider = google.platform
   for_each = local.app_projects

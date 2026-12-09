@@ -1,13 +1,7 @@
 name: ci-terraform
 
-# Credential-free init, validate and `terraform test` (mocked google provider)
-# of every component, through the shared workflow, which owns the path filter
-# and the always-reporting gate that becomes "terraform / Terraform".
-#
-# No credentialled plan on pull requests, deliberately, as in
-# azure-landingzone: the only identity that can read everything these
-# components manage is the apply identity, and branch code never gets it (its
-# binding trusts the main-only `apply` environment alone).
+# No credentialled plan on pull requests: the only identity that can read
+# everything here is the apply identity, which branch code never gets.
 on:
   pull_request:
     branches: [main]
@@ -16,8 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  # pull-requests: read is what the shared workflow's path filter needs; the
-  # filter runs inside that workflow, so the permission is granted from here.
+  # pull-requests: read is for the shared workflow's path filter.
   terraform:
     permissions:
       contents: read

@@ -1,18 +1,6 @@
-# This repo's own CI apply identity: what cd-terraform will sign in as for
-# every component except this one.
-#
-# Created here, in bootstrap, because bootstrap is never applied from CI (and
-# its state, under bootstrap/, is outside this identity's prefix grant), so no
-# pipeline apply can delete, re-bind or re-scope the identity it runs as. The same reasoning as azure-landingzone's
-# uai-azure-landingzone-apply-dev.
-#
-# What keeps it to merged code: the binding trusts only the `apply` GitHub
-# environment's subject, which github-repos restricts to main. Pull requests
-# get no credentialled plan.
-#
-# Its rights stop at reading the apps folder, the platform project (for
-# foundation's Artifact Registry proxy) and its own state prefix. It cannot touch org policy, create projects or folders, link billing,
-# or change who can read state.
+# Created in bootstrap, which CI never applies, so no pipeline apply can
+# change the identity it runs as. Its binding trusts only the main-only
+# `apply` environment.
 resource "google_service_account" "pipeline" {
   provider = google.platform
 
@@ -50,10 +38,7 @@ resource "google_project_iam_member" "pipeline_platform" {
   member  = google_service_account.pipeline.member
 }
 
-# Its own state: objects under its own prefix only, plus listing (which GCS
-# checks against the bucket, not an object, so a prefix condition cannot cover
-# it). No right over the bucket or its IAM: each app's state grant is made in
-# main.state.tf, by hand, so nothing applied from CI can widen access to state.
+# Listing is checked against the bucket, so a prefix condition can't cover it.
 resource "google_storage_bucket_iam_member" "pipeline_state" {
   provider = google.platform
 

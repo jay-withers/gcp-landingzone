@@ -1,6 +1,3 @@
-# Not secret: none of these grant anything on their own. Every one is tied to
-# this organization and billing account (tenant literals).
-
 org_id          = "668995077740"
 billing_account = "01B172-6360A2-5D15E2"
 
@@ -26,7 +23,6 @@ projects = {
     ]
   }
 
-  # Cloud Run service and jobs, Scheduler, Secret Manager and the log bucket.
   health = {
     project_id = "jaywithers-health-dev"
     name       = "health-dev"
@@ -45,15 +41,12 @@ projects = {
   }
 }
 
-# health's Cloud Run service is open to the internet; its passcode gate is the
-# front door.
 public_invoker_projects = ["health"]
 
-# Google's defaults, adopted by the first apply on 2026-11-23 and in state
-# since. Only needed again for a new organization: see the README's
-# "Manual steps". Google also set essentialcontacts.managed.allowedContactDomains
-# and compute.managed.restrictProtocolForwardingCreationForTypes, which
-# bootstrap deliberately leaves alone.
+# Only needed again for a new organization. Google also set
+# essentialcontacts.managed.allowedContactDomains and
+# compute.managed.restrictProtocolForwardingCreationForTypes, deliberately
+# left alone.
 org_policies_to_adopt = []
 
 github_owner_id = "288264678"
@@ -64,8 +57,6 @@ pipeline_identity = {
 
 state_bucket_name = "jaywithers-tfstate"
 
-# Apps on GCP, each deployed by its own repo's pipeline. health's plans,
-# applies and deploys all run in its `dev` GitHub environment.
 apps = {
   health = {
     project = "health"
