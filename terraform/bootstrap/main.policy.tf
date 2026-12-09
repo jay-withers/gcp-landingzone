@@ -1,11 +1,5 @@
-# Organization policy, the counterpart of azure-landingzone's governance
-# policies. Here rather than in a pipeline-applied component because setting
-# org policy is about the most privileged thing in GCP: the pipeline identity
-# never holds roles/orgpolicy.policyAdmin.
-#
-# Google sets several of these on every organization created since 2024
-# ("secure by default"). Those are imported, not created: list them in
-# var.org_policies_to_adopt for the first apply.
+# Google's own defaults on new organizations are imported, not created: list
+# them in var.org_policies_to_adopt for the first apply.
 
 import {
   for_each = var.org_policies_to_adopt
@@ -37,9 +31,8 @@ resource "google_org_policy_policy" "org" {
   depends_on = [google_project_service.this]
 }
 
-# The one exception. A Cloud Run service open to the internet needs allUsers
-# as its invoker, which iam.allowedPolicyMemberDomains forbids. Per project,
-# so no other project can make anything public.
+# A public Cloud Run service needs allUsers as its invoker, which
+# iam.allowedPolicyMemberDomains forbids. Per project only.
 resource "google_org_policy_policy" "public_invoker" {
   provider = google.platform
   for_each = var.public_invoker_projects

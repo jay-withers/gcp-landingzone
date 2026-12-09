@@ -1,13 +1,9 @@
-# Mocked providers: no Google credentials, nothing created. Checks the shape of
-# what bootstrap would build from terraform.tfvars.
-
 mock_provider "google" {}
 
 mock_provider "google" {
   alias = "platform"
 
-  # IAM members are validated even against a mock, so the generated values
-  # must look real.
+  # IAM members are validated even against a mock.
   mock_resource "google_service_account" {
     defaults = {
       email  = "gcp-landingzone-apply@jaywithers-platform.iam.gserviceaccount.com"
@@ -29,8 +25,6 @@ mock_provider "google" {
   }
 }
 
-# Mocked service accounts all take the platform alias' defaults above, so
-# health's deploy identity is set to look like its own.
 override_resource {
   target = google_service_account.app_deploy["health"]
   values = {
@@ -40,7 +34,6 @@ override_resource {
   }
 }
 
-# main.tf imports the platform project, and a mock provider cannot import.
 override_resource {
   target = google_project.this["platform"]
   values = {
@@ -49,7 +42,7 @@ override_resource {
 }
 
 variables {
-  # Imports cannot run against a mocked provider.
+  # A mocked provider can't import.
   org_policies_to_adopt = []
 }
 
@@ -61,8 +54,6 @@ run "guardrails" {
     error_message = "Resources must be confined to europe-west1."
   }
 
-  # Google enforces the managed constraint on new organizations; managing the
-  # legacy one as well would mean two policies for one rule.
   assert {
     condition     = google_org_policy_policy.org["iam.managed.disableServiceAccountKeyCreation"].spec[0].rules[0].enforce == "TRUE"
     error_message = "Service account keys must be forbidden, through the managed constraint."
@@ -98,8 +89,7 @@ run "projects" {
   }
 }
 
-# Applied against the mocks, because the binding's member embeds the pool's
-# name, which is only known after apply.
+# apply: the binding's member embeds the pool's name, only known after apply.
 run "pipeline" {
   command = apply
 
@@ -118,9 +108,6 @@ run "pipeline" {
     error_message = "The pipeline identity must not be able to own or create projects."
   }
 
-  # App deploy identities and their trust are bootstrap's, applied by a
-  # person: the pipeline must hold nothing that creates, binds or grants to
-  # an identity, or a foundation change could reach an app's state.
   assert {
     condition = length(setintersection(keys(google_folder_iam_member.pipeline), [
       "roles/iam.serviceAccountAdmin",
@@ -181,8 +168,6 @@ run "apps" {
   }
 }
 
-# A legacy name for a constraint the organization holds as a managed one is
-# refused at plan, before any import is attempted.
 run "adopt_unmanaged_constraint" {
   command = plan
 
@@ -193,7 +178,6 @@ run "adopt_unmanaged_constraint" {
   expect_failures = [var.org_policies_to_adopt]
 }
 
-# bootstrap/ is bootstrap's own state: no app pipeline may be granted it.
 run "bootstrap_prefix_is_reserved" {
   command = plan
 
@@ -209,7 +193,6 @@ run "bootstrap_prefix_is_reserved" {
   expect_failures = [var.apps]
 }
 
-# An app belongs in an app project, never the platform one.
 run "app_not_in_platform" {
   command = plan
 

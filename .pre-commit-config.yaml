@@ -65,11 +65,6 @@ repos:
         pass_filenames: false
         files: \.tf$
 
-      # Replace TFLint/Checkov's upstream hooks entirely rather than adding a
-      # fixed entry per component: these discover terraform/*/ at runtime, so a
-      # new component is covered automatically, each against its own
-      # terraform.tfvars. Copied from azure-landingzone, which flipped the
-      # template's per-environment axis to per-component.
       - id: tflint-per-component
         name: TFLint (per component)
         description: Runs tflint against each terraform/*/ directory with its own terraform.tfvars.
