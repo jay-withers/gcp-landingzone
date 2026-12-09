@@ -73,11 +73,21 @@ run "readers" {
   }
 }
 
-run "cleanup_days_must_be_whole" {
+run "cleanup_days_must_be_positive" {
   command = plan
 
   variables {
     cleanup_after_days = 0
+  }
+
+  expect_failures = [var.cleanup_after_days]
+}
+
+run "cleanup_days_must_be_whole_not_fractional" {
+  command = plan
+
+  variables {
+    cleanup_after_days = 1.5
   }
 
   expect_failures = [var.cleanup_after_days]
