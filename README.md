@@ -7,20 +7,25 @@ and the identity pool GitHub Actions signs in through. health is the first app
 here, on Cloud Run in europe-west1.
 
 One component per concern, each its own root module with its own state.
-`bootstrap` is applied by hand. Later components will plan on merge and apply
-through `cd-terraform`, once the shared workflows can sign in to GCP.
+`bootstrap` is applied by hand. Every other component plans on merge to
+`main`, opening a `terraform-pending` issue when the plan has changes, and
+applies only when a person runs `cd-terraform` from the Actions tab. It runs
+as the pipeline identity in the main-only `apply` environment. A nightly
+`schedule-drift` plans them again, and `manual-terraform-unlock` releases a
+stuck state lock.
 
 ## Components
 
 | Component | Owns | Standing cost |
 | --------- | ---- | ------------- |
 | [`bootstrap`](terraform/bootstrap/) | Org policies, the `apps` folder, the `platform` and app projects with their APIs, the state bucket, the GitHub identity pool, this repo's apply identity, each app's deploy identity and its project's no-bucket-delete deny policy, the monthly budget. Its own state is in that bucket | cents/month |
+| [`foundation`](terraform/foundation/) | The `ghcr` Artifact Registry remote repository, a 30-day pull-through cache of ghcr.io for Cloud Run, and the reader grant for each app project's Cloud Run service agent. State under `gcp-landingzone/foundation` | cents/month |
 
 ## Organization
 
 ```text
 jaywithers.uk (organization, Cloud Identity Free)
-├── jaywithers-platform     state bucket, identity pool, apply identity
+├── jaywithers-platform     state bucket, identity pool, apply identity, ghcr.io proxy
 └── apps/                   the apply identity's grants stop here
     └── jaywithers-health-dev
 ```
@@ -41,7 +46,7 @@ service can be public behind its passcode gate.
 Expected under $1/month across the whole estate on GCP:
 - Projects, IAM, the pool, org policy and the budget are free.
 - The state bucket is a few KB.
-- The ghcr.io proxy, when foundation adds it, is cents.
+- The ghcr.io proxy is cents: storage for 30 days of cached images.
 
 There is no credit, unlike Azure's $150, so the budget (5 a month, in the
 billing account's currency) emails at 50%, at 100%, and when the month is
@@ -158,6 +163,7 @@ make install            # mise tools and pre-commit hooks
 make lint               # every pre-commit hook against every file
 make test               # terraform test, mocked providers, no Google auth
 make plan C=bootstrap   # needs application default credentials
-make apply C=bootstrap
-make lock C=bootstrap   # provider lock for linux amd64/arm64 and macOS arm64
+make apply C=bootstrap  # bootstrap only: foundation applies through cd-terraform
+make plan C=foundation  # a local plan; CI plans it on merge
+make lock C=foundation  # provider lock for linux amd64/arm64 and macOS arm64
 ```

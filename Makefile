@@ -1,5 +1,5 @@
 # Apply order; nothing enforces it.
-COMPONENTS := bootstrap
+COMPONENTS := bootstrap foundation
 
 C      ?=
 TF_DIR := terraform

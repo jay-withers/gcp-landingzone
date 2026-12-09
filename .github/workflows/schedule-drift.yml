@@ -1,0 +1,27 @@
+name: schedule-drift
+
+# Plans each component and never applies. The OpsEvents_CL table is Azure's, so
+# drift here is a warning and a summary on the run. Staggered minute so the
+# estate's drift checks don't all queue at once.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  foundation:
+    permissions:
+      id-token: write
+      contents: read
+      issues: write # a clean plan closes a stale deploy-failed issue
+    uses: jay-withers/workflows/.github/workflows/terraform-deploy.yml@135bd05e6de308d16687980cd42d16b0e3ab3689 # v1.43.0
+    with:
+      directory: terraform/foundation
+      environment: dev
+      github-environment: apply
+      environment-files: false
+      cloud: gcp
+      drift: true

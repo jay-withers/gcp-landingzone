@@ -9,8 +9,8 @@ azure-landingzone: org policy, the `apps` folder and projects, the Terraform
 state bucket, the GitHub Actions identity pool, this repo's apply identity and
 the budget. It's a monorepo with one root module per component under
 `terraform/<component>/`, each with its own committed `terraform.tfvars` and
-its own state. Today the only component is `bootstrap`. The README covers
-the why and the first apply.
+its own state: `bootstrap`, applied by hand, and `foundation`, applied by
+`cd-terraform`. The README covers the why and the first apply.
 
 ## Layout and conventions
 
@@ -73,14 +73,27 @@ the why and the first apply.
   folder, `prevent_destroy` on the state bucket. Don't remove them to make
   a destroy work.
 
-## Not here yet
+## foundation: keep these true
 
-- `foundation` (applied through cd-terraform) will hold the ghcr.io Artifact
-  Registry proxy and its readers.
-- cd-terraform, schedule-drift and manual-terraform-unlock were removed from
-  the template's set, because the shared `terraform-deploy.yml` signs in to
-  Azure only. They return once it has a GCP path and github-repos gives this
-  repo a main-only `apply` environment with `GCP_*` variables.
+- **It's applied by `cd-terraform` only** (on a manual run; a merge plans and
+  opens a `terraform-pending` issue), as the pipeline identity in the
+  main-only `apply` environment, with `cloud: gcp` and
+  `environment-files: false`. Its backend is complete in `versions.tf`
+  (`gcp-landingzone/foundation`) and its values are in `terraform.tfvars`.
+- **It must fit inside the pipeline identity's grants**: Artifact Registry on
+  the platform project, read on the `apps` folder, its own state prefix. A
+  resource that needs more belongs in bootstrap, or is a grant for the user
+  to decide, never one added to make an apply pass.
+- **Readers are Cloud Run service agents**
+  (`service-<number>@serverless-robot-prod`), not runtime service accounts:
+  the agent pulls the image. Each reader's project number comes from
+  `data.google_project`, so its project must be in the `apps` folder.
+- **The proxy has no upstream credentials.** Every image it proxies is
+  public on ghcr.io; a private one needs a Secret Manager token and a grant
+  for it, a decision for the user.
+- **A component added here** joins `COMPONENTS`, `ci-terraform.yml`, a job
+  in `cd-terraform.yml` and `schedule-drift.yml`, and the unlock workflow's
+  options.
 
 ## Commit messages
 
