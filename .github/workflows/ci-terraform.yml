@@ -17,5 +17,5 @@ jobs:
       pull-requests: read
     uses: jay-withers/workflows/.github/workflows/terraform.yml@0aed9425776b2615b4c1b0ca17084d412752d331 # v1.40.1
     with:
-      directories: '["terraform/bootstrap"]'
-      test-directories: '["terraform/bootstrap"]'
+      directories: '["terraform/bootstrap", "terraform/foundation"]'
+      test-directories: '["terraform/bootstrap", "terraform/foundation"]'

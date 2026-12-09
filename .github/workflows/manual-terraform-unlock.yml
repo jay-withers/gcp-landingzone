@@ -1,0 +1,35 @@
+name: manual-terraform-unlock
+
+# Run by hand with the lock ID from an "Error acquiring the state lock" failure.
+# bootstrap isn't offered: unlock it locally with `terraform force-unlock`.
+on:
+  workflow_dispatch:
+    inputs:
+      lock-id:
+        description: Lock ID from the "Error acquiring the state lock" message
+        required: true
+        type: string
+      component:
+        description: Component whose state is locked
+        required: true
+        type: choice
+        options:
+          - foundation
+
+permissions:
+  contents: read
+
+jobs:
+  unlock:
+    permissions:
+      id-token: write
+      contents: read
+      actions: read # the in-progress check
+    uses: jay-withers/workflows/.github/workflows/terraform-unlock.yml@135bd05e6de308d16687980cd42d16b0e3ab3689 # v1.43.0
+    with:
+      lock-id: ${{ inputs.lock-id }}
+      directory: terraform/${{ inputs.component }}
+      environment: dev
+      github-environment: apply
+      environment-files: false
+      cloud: gcp

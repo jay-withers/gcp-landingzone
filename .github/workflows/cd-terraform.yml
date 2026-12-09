@@ -1,0 +1,32 @@
+name: cd-terraform
+
+# Applies only on a manual run; a merge just plans and opens a
+# `terraform-pending` issue. bootstrap is never here: it creates the identity
+# this runs as, so it's applied by hand.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "terraform/**"
+      - "!terraform/bootstrap/**"
+      - "mise.toml"
+      - ".github/workflows/cd-terraform.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  foundation:
+    permissions:
+      id-token: write
+      contents: read
+      issues: write # terraform-pending and deploy-failed issues
+    uses: jay-withers/workflows/.github/workflows/terraform-deploy.yml@135bd05e6de308d16687980cd42d16b0e3ab3689 # v1.43.0
+    with:
+      directory: terraform/foundation
+      environment: dev
+      github-environment: apply
+      environment-files: false
+      cloud: gcp
+      apply: ${{ github.event_name == 'workflow_dispatch' }}

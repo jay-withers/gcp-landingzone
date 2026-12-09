@@ -41,7 +41,7 @@ variable "projects" {
   description = <<-DESCRIPTION
     Projects, keyed by a short name other components use. `platform` is
     required: it holds the state bucket, the identity pool, the pipeline
-    identity and (later) the Artifact Registry proxy. One project per app,
+    identity and foundation's Artifact Registry proxy. One project per app,
     the GCP counterpart of a resource group per app.
 
     `project_id` is global and permanent: a deleted project holds its ID for
