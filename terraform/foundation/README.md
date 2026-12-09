@@ -12,7 +12,7 @@ than that identity's grants (bootstrap's `main.pipeline.tf`).
   (the `repository` output plus the ghcr.io path). The images are public, so
   it has no upstream credentials. Cached images are deleted after
   `cleanup_after_days` (30); the next pull fetches them again.
-- **Readers**: each project in `readers` gets `roles/artifactregistry.reader`
+- **Readers**: each project in `readers` gets Artifact Registry Reader
   on the proxy for its Cloud Run service agent
   (`service-<project number>@serverless-robot-prod.iam.gserviceaccount.com`),
   the identity that pulls a service's image. Add an app's project there before
