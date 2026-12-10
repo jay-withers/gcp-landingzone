@@ -11,7 +11,7 @@ variable "region" {
 
 variable "readers" {
   type        = map(string)
-  description = "Projects whose Cloud Run service agent may pull through the proxy: app name => project ID. Each must be readable by the pipeline identity (in the apps folder)."
+  description = "Apps that pull through the proxy, by their Cloud Run service agent and `<app>-deploy` account: app name => project ID. Each must be readable by the pipeline identity (in the apps folder)."
   default     = {}
 }
 

@@ -73,6 +73,20 @@ run "readers" {
   }
 }
 
+run "deployers" {
+  command = plan
+
+  assert {
+    condition     = google_artifact_registry_repository_iam_member.deployer["health"].member == "serviceAccount:health-deploy@jaywithers-health-dev.iam.gserviceaccount.com"
+    error_message = "health's deploy identity reads the images it deploys."
+  }
+
+  assert {
+    condition     = google_artifact_registry_repository_iam_member.deployer["health"].role == "roles/artifactregistry.reader"
+    error_message = "Deployers can pull and nothing more."
+  }
+}
+
 run "cleanup_days_must_be_positive" {
   command = plan
 
