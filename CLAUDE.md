@@ -86,7 +86,8 @@ its own state: `bootstrap`, applied by hand, and `foundation`, applied by
   to decide, never one added to make an apply pass.
 - **Readers are Cloud Run service agents**
   (`service-<number>@serverless-robot-prod`), not runtime service accounts:
-  the agent pulls the image. Each reader's project number comes from
+  the agent pulls the image. Each app's `<app>-deploy` account reads too,
+  because Cloud Run checks the deployer can read the image. Each reader's project number comes from
   `data.google_project`, so its project must be in the `apps` folder.
 - **The proxy has no upstream credentials.** Every image it proxies is
   public on ghcr.io; a private one needs a Secret Manager token and a grant

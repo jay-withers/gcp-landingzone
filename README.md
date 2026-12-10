@@ -19,7 +19,7 @@ stuck state lock.
 | Component | Owns | Standing cost |
 | --------- | ---- | ------------- |
 | [`bootstrap`](terraform/bootstrap/) | Org policies, the `apps` folder, the `platform` and app projects with their APIs, the state bucket, the GitHub identity pool, this repo's apply identity, each app's deploy identity and its project's no-bucket-delete deny policy, the monthly budget. Its own state is in that bucket | cents/month |
-| [`foundation`](terraform/foundation/) | The `ghcr` Artifact Registry remote repository, a 30-day pull-through cache of ghcr.io for Cloud Run, and the reader grant for each app project's Cloud Run service agent. State under `gcp-landingzone/foundation` | cents/month |
+| [`foundation`](terraform/foundation/) | The `ghcr` Artifact Registry remote repository, a 30-day pull-through cache of ghcr.io for Cloud Run, and reader grants for each app project's Cloud Run service agent and deploy identity. State under `gcp-landingzone/foundation` | cents/month |
 
 ## Organization
 

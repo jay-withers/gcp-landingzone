@@ -43,6 +43,7 @@ No modules.
 | Name | Type |
 | ---- | ---- |
 | [google_artifact_registry_repository.ghcr](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/artifact_registry_repository) | resource |
+| [google_artifact_registry_repository_iam_member.deployer](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/artifact_registry_repository_iam_member) | resource |
 | [google_artifact_registry_repository_iam_member.reader](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/artifact_registry_repository_iam_member) | resource |
 | [google_project.reader](https://registry.terraform.io/providers/hashicorp/google/latest/docs/data-sources/project) | data source |
 
@@ -53,7 +54,7 @@ No modules.
 | <a name="input_cleanup_after_days"></a> [cleanup\_after\_days](#input\_cleanup\_after\_days) | Cached images older than this are deleted. ghcr.io keeps the originals, so a deleted one is fetched again on the next pull. | `number` | `30` | no |
 | <a name="input_labels"></a> [labels](#input\_labels) | Extra labels merged onto every labelled resource. | `map(string)` | `{}` | no |
 | <a name="input_platform_project"></a> [platform\_project](#input\_platform\_project) | Project ID of bootstrap's platform project, which holds the proxy. | `string` | n/a | yes |
-| <a name="input_readers"></a> [readers](#input\_readers) | Projects whose Cloud Run service agent may pull through the proxy: app name => project ID. Each must be readable by the pipeline identity (in the apps folder). | `map(string)` | `{}` | no |
+| <a name="input_readers"></a> [readers](#input\_readers) | Apps that pull through the proxy, by their Cloud Run service agent and `<app>-deploy` account: app name => project ID. Each must be readable by the pipeline identity (in the apps folder). | `map(string)` | `{}` | no |
 | <a name="input_region"></a> [region](#input\_region) | Where the proxy lives: the region Cloud Run pulls from, so pulls stay in-region. | `string` | `"europe-west1"` | no |
 
 ## Outputs
