@@ -35,7 +35,9 @@ exists, and no pipeline can sign in until its identity pool does.
   the `apps` folder and the platform project; each app pipeline may write
   events to that project; its metrics scope covers every other project; and a
   `billing_export` dataset the observability pipeline reads. Switch the export
-  into it on by hand (Billing -> Billing export -> Standard usage cost).
+  into it on by hand (Billing -> Billing export -> Standard usage cost). The
+  observability pipeline gets no `logging.configWriter`, so it can't change the
+  bucket.
 - **Budget** (`main.budget.tf`).
 
 Its own state is in the bucket it creates, under `bootstrap/`, where the
@@ -150,7 +152,7 @@ No modules.
 | <a name="input_org_policies_to_adopt"></a> [org\_policies\_to\_adopt](#input\_org\_policies\_to\_adopt) | Constraints already set on the organization when bootstrap first runs (Google sets several on every new organization), imported rather than created. Check with `gcloud org-policies list --organization=<org_id>`. Empty after the first apply has adopted them. | `set(string)` | `[]` | no |
 | <a name="input_pipeline_identity"></a> [pipeline\_identity](#input\_pipeline\_identity) | This repo's CI apply identity (main.pipeline.tf). `subject` is the OIDC<br/>subject of the `apply` GitHub environment, in the immutable form the repo<br/>issues: `repo:jay-withers@<owner id>/gcp-landingzone@<repo id>:environment:apply`. | <pre>object({<br/>    subject = string<br/>  })</pre> | n/a | yes |
 | <a name="input_projects"></a> [projects](#input\_projects) | Projects, keyed by a short name other components use. `platform` is<br/>required: it holds the state bucket, the identity pool, the pipeline<br/>identity and foundation's Artifact Registry proxy. One project per app,<br/>the GCP counterpart of a resource group per app.<br/><br/>`project_id` is global and permanent: a deleted project holds its ID for<br/>30 days and it can never be reused after that. | <pre>map(object({<br/>    project_id = string<br/>    name       = string<br/>    # Under the `apps` folder, where the pipeline identity's grants stop.<br/>    in_apps_folder = optional(bool, true)<br/>    services       = list(string)<br/>  }))</pre> | n/a | yes |
-| <a name="input_public_invoker_projects"></a> [public\_invoker\_projects](#input\_public\_invoker\_projects) | Keys of projects exempt from iam.allowedPolicyMemberDomains, so a Cloud Run service there can grant allUsers the invoker role. health's passcode gate is its front door, not IAM. | `set(string)` | `[]` | no |
+| <a name="input_public_invoker_projects"></a> [public\_invoker\_projects](#input\_public\_invoker\_projects) | Keys of projects exempt from iam.allowedPolicyMemberDomains, so a Cloud Run service there can grant allUsers the invoker role. Each such app's passcode gate is its front door, not IAM. | `set(string)` | `[]` | no |
 | <a name="input_region"></a> [region](#input\_region) | The one region anything is created in. europe-west1 because Cloud Run domain mappings exist there and not in europe-west2. | `string` | `"europe-west1"` | no |
 | <a name="input_state_bucket_name"></a> [state\_bucket\_name](#input\_state\_bucket\_name) | The Terraform state bucket. Bucket names are global. Also written as a literal in versions.tf's backend block, which can't read variables: change both together. | `string` | n/a | yes |
 

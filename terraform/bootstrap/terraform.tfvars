@@ -11,12 +11,14 @@ projects = {
     in_apps_folder = false
     services = [
       "artifactregistry.googleapis.com",
+      "bigquery.googleapis.com",
       "billingbudgets.googleapis.com",
       "cloudbilling.googleapis.com",
       "cloudresourcemanager.googleapis.com",
       "iam.googleapis.com",
       "iamcredentials.googleapis.com",
       "logging.googleapis.com",
+      "monitoring.googleapis.com",
       "orgpolicy.googleapis.com",
       "serviceusage.googleapis.com",
       "storage.googleapis.com",

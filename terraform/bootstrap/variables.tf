@@ -61,7 +61,7 @@ variable "projects" {
 
 variable "public_invoker_projects" {
   type        = set(string)
-  description = "Keys of projects exempt from iam.allowedPolicyMemberDomains, so a Cloud Run service there can grant allUsers the invoker role. health's passcode gate is its front door, not IAM."
+  description = "Keys of projects exempt from iam.allowedPolicyMemberDomains, so a Cloud Run service there can grant allUsers the invoker role. Each such app's passcode gate is its front door, not IAM."
   default     = []
 }
 

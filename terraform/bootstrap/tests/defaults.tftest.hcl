@@ -225,6 +225,15 @@ run "observability" {
   }
 }
 
+run "observability_cannot_touch_the_log_bucket" {
+  command = plan
+
+  assert {
+    condition     = !contains(keys(google_project_iam_member.app_deploy), "observability/roles/logging.configWriter") && contains(keys(google_project_iam_member.app_deploy), "health/roles/logging.configWriter")
+    error_message = "The observability pipeline must not be able to change logging in the project holding the estate's logs."
+  }
+}
+
 run "adopt_unmanaged_constraint" {
   command = plan
 

@@ -39,8 +39,8 @@ jaywithers.uk (organization, Cloud Identity Free)
 - No default-service-account Editor grants.
 - Only this directory's identities can be granted roles.
 
-health's project is the one exception to that last rule, so its Cloud Run
-service can be public behind its passcode gate.
+The health and observability projects are the exceptions to that last rule, so
+their Cloud Run services can be public behind a passcode gate.
 
 ## Cost
 
@@ -156,6 +156,10 @@ clone with gcloud application default credentials. Here this happened on
 2026-11-23, after the first apply had run on local state.
 
 ### 6. After the first apply
+
+Switch the billing export on (Billing -> Billing export -> Standard usage cost,
+project `jaywithers-observability-dev`, dataset `billing_export`). No API does
+it.
 
 Empty `org_policies_to_adopt` (those policies are in state now) in a PR. A
 second `make plan C=bootstrap` should show no changes.

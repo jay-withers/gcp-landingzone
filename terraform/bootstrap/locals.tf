@@ -69,6 +69,9 @@ locals {
         app  = key
         role = role
       }
+      # Its project holds the estate's log bucket, which its pipeline must
+      # not be able to delete or filter.
+      if !(key == var.observability_app && role == "roles/logging.configWriter")
     }
   ]...)
 
