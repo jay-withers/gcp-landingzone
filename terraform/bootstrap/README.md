@@ -40,7 +40,9 @@ exists, and no pipeline can sign in until its identity pool does.
   bucket.
 - **The dashboard's reads**: its runtime account (made by gcp-observability's
   Terraform, which must be applied first) may view the log bucket and the
-  observability project's metrics, and Cloud Run across the `apps` folder.
+  observability project's metrics, and Cloud Run across the `apps` folder. On a
+  fresh organization the first apply fails on these three, since the account
+  doesn't exist: apply gcp-observability, then apply bootstrap again.
 - **Budget** (`main.budget.tf`).
 
 Its own state is in the bucket it creates, under `bootstrap/`, where the
