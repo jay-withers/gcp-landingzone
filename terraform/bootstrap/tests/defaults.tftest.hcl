@@ -35,6 +35,29 @@ override_resource {
 }
 
 override_resource {
+  target = google_service_account.app_deploy["observability"]
+  values = {
+    email  = "observability-deploy@jaywithers-observability-dev.iam.gserviceaccount.com"
+    member = "serviceAccount:observability-deploy@jaywithers-observability-dev.iam.gserviceaccount.com"
+    name   = "projects/jaywithers-observability-dev/serviceAccounts/observability-deploy@jaywithers-observability-dev.iam.gserviceaccount.com"
+  }
+}
+
+override_resource {
+  target = google_logging_folder_sink.estate
+  values = {
+    writer_identity = "serviceAccount:service-folder-1@gcp-sa-logging.iam.gserviceaccount.com"
+  }
+}
+
+override_resource {
+  target = google_logging_project_sink.estate
+  values = {
+    writer_identity = "serviceAccount:service-2@gcp-sa-logging.iam.gserviceaccount.com"
+  }
+}
+
+override_resource {
   target = google_project.this["platform"]
   values = {
     number = "123456789"
@@ -60,8 +83,8 @@ run "guardrails" {
   }
 
   assert {
-    condition     = keys(google_org_policy_policy.public_invoker) == ["health"]
-    error_message = "Only health may grant allUsers."
+    condition     = keys(google_org_policy_policy.public_invoker) == ["health", "observability"]
+    error_message = "Only the two public apps may grant allUsers."
   }
 
   assert {
@@ -148,7 +171,7 @@ run "apps" {
   }
 
   assert {
-    condition     = alltrue([for k, g in google_project_iam_member.app_deploy : g.project == "jaywithers-health-dev"])
+    condition     = alltrue([for k, g in google_project_iam_member.app_deploy : g.project == "jaywithers-${split("/", k)[0]}-dev"])
     error_message = "An app's deploy identity holds roles on its own project only."
   }
 
@@ -165,6 +188,40 @@ run "apps" {
   assert {
     condition     = google_iam_deny_policy.no_bucket_delete["health"].rules[0].deny_rule[0].denied_permissions == tolist(["storage.googleapis.com/buckets.delete"])
     error_message = "Buckets in an app project can't be deleted while the deny policy stands."
+  }
+}
+
+run "observability" {
+  command = apply
+
+  assert {
+    condition     = google_logging_project_bucket_config.estate.project == "jaywithers-observability-dev" && google_logging_project_bucket_config.estate.location == "europe-west1" && google_logging_project_bucket_config.estate.retention_days == 30
+    error_message = "The log store is a 30-day bucket in the observability project, in the one region."
+  }
+
+  assert {
+    condition     = google_logging_folder_sink.estate.include_children && google_logging_folder_sink.estate.filter == null
+    error_message = "The folder sink takes every app project's logs."
+  }
+
+  assert {
+    condition     = alltrue([for g in google_project_iam_member.estate_sink : g.project == "jaywithers-observability-dev" && g.role == "roles/logging.bucketWriter"])
+    error_message = "The sinks may only write to the observability project's buckets."
+  }
+
+  assert {
+    condition     = toset(keys(google_project_iam_member.event_writer)) == toset(["health", "observability"]) && alltrue([for g in google_project_iam_member.event_writer : g.role == "roles/logging.logWriter" && g.project == "jaywithers-observability-dev"])
+    error_message = "Every app pipeline may write events, and nothing more."
+  }
+
+  assert {
+    condition     = toset(keys(google_monitoring_monitored_project.this)) == toset(["health", "platform"])
+    error_message = "The metrics scope covers every other project."
+  }
+
+  assert {
+    condition     = google_bigquery_dataset_iam_member.billing_reader.member == "serviceAccount:observability-deploy@jaywithers-observability-dev.iam.gserviceaccount.com"
+    error_message = "Only the observability pipeline reads the billing export."
   }
 }
 

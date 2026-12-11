@@ -18,7 +18,7 @@ stuck state lock.
 
 | Component | Owns | Standing cost |
 | --------- | ---- | ------------- |
-| [`bootstrap`](terraform/bootstrap/) | Org policies, the `apps` folder, the `platform` and app projects with their APIs, the state bucket, the GitHub identity pool, this repo's apply identity, each app's deploy identity and its project's no-bucket-delete deny policy, the monthly budget. Its own state is in that bucket | cents/month |
+| [`bootstrap`](terraform/bootstrap/) | Org policies, the `apps` folder, the `platform` and app projects with their APIs, the state bucket, the GitHub identity pool, this repo's apply identity, each app's deploy identity and its project's no-bucket-delete deny policy, the central log bucket and billing export dataset, the monthly budget. Its own state is in that bucket | cents/month |
 | [`foundation`](terraform/foundation/) | The `ghcr` Artifact Registry remote repository, a 30-day pull-through cache of ghcr.io for Cloud Run, and reader grants for each app project's Cloud Run service agent and deploy identity. State under `gcp-landingzone/foundation` | cents/month |
 
 ## Organization
@@ -27,7 +27,8 @@ stuck state lock.
 jaywithers.uk (organization, Cloud Identity Free)
 ├── jaywithers-platform     state bucket, identity pool, apply identity, ghcr.io proxy
 └── apps/                   the apply identity's grants stop here
-    └── jaywithers-health-dev
+    ├── jaywithers-health-dev
+    └── jaywithers-observability-dev   estate log bucket, metrics scope, billing export
 ```
 
 **Org policy is the guardrail, as Azure Policy is there:**
@@ -47,6 +48,8 @@ Expected under $1/month across the whole estate on GCP:
 - Projects, IAM, the pool, org policy and the budget are free.
 - The state bucket is a few KB.
 - The ghcr.io proxy is cents: storage for 30 days of cached images.
+- Logs are free up to 50 GiB a month per project, and the billing export is
+  pennies of BigQuery.
 
 There is no credit, unlike Azure's $150, so the budget (5 a month, in the
 billing account's currency) emails at 50%, at 100%, and when the month is
@@ -91,7 +94,8 @@ ME=$(gcloud config get-value account)
 for role in roles/resourcemanager.folderAdmin \
             roles/resourcemanager.projectCreator \
             roles/orgpolicy.policyAdmin \
-            roles/iam.denyAdmin; do
+            roles/iam.denyAdmin \
+            roles/logging.configWriter; do
   gcloud organizations add-iam-policy-binding "$ORG" \
     --member="user:$ME" --role="$role" --condition=None
 done

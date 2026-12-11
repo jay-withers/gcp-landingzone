@@ -139,6 +139,28 @@ variable "apps" {
   }
 }
 
+variable "observability_project" {
+  type        = string
+  description = "Key of the project holding the estate's log bucket, metrics scope and billing export."
+  default     = "observability"
+
+  validation {
+    condition     = contains(keys(var.projects), var.observability_project)
+    error_message = "observability_project must be a key in var.projects."
+  }
+}
+
+variable "observability_app" {
+  type        = string
+  description = "Key in var.apps of the observability app, whose pipeline reads the billing export."
+  default     = "observability"
+
+  validation {
+    condition     = contains(keys(var.apps), var.observability_app)
+    error_message = "observability_app must be a key in var.apps."
+  }
+}
+
 variable "state_bucket_name" {
   type        = string
   description = "The Terraform state bucket. Bucket names are global. Also written as a literal in versions.tf's backend block, which can't read variables: change both together."
