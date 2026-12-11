@@ -61,7 +61,7 @@ variable "projects" {
 
 variable "public_invoker_projects" {
   type        = set(string)
-  description = "Keys of projects exempt from iam.allowedPolicyMemberDomains, so a Cloud Run service there can grant allUsers the invoker role. health's passcode gate is its front door, not IAM."
+  description = "Keys of projects exempt from iam.allowedPolicyMemberDomains, so a Cloud Run service there can grant allUsers the invoker role. Each such app's passcode gate is its front door, not IAM."
   default     = []
 }
 
@@ -136,6 +136,28 @@ variable "apps" {
   validation {
     condition     = alltrue([for k in keys(var.apps) : can(regex("^[a-z][a-z0-9-]{0,22}$", k))])
     error_message = "App keys are lowercase, start with a letter, and are at most 23 characters, so `<key>-deploy` is a valid service account ID."
+  }
+}
+
+variable "observability_project" {
+  type        = string
+  description = "Key of the project holding the estate's log bucket, metrics scope and billing export."
+  default     = "observability"
+
+  validation {
+    condition     = contains(keys(var.projects), var.observability_project)
+    error_message = "observability_project must be a key in var.projects."
+  }
+}
+
+variable "observability_app" {
+  type        = string
+  description = "Key in var.apps of the observability app, whose pipeline reads the billing export."
+  default     = "observability"
+
+  validation {
+    condition     = contains(keys(var.apps), var.observability_app)
+    error_message = "observability_app must be a key in var.apps."
   }
 }
 
