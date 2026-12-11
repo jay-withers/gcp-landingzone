@@ -38,6 +38,9 @@ exists, and no pipeline can sign in until its identity pool does.
   into it on by hand (Billing -> Billing export -> Standard usage cost). The
   observability pipeline gets no `logging.configWriter`, so it can't change the
   bucket.
+- **The dashboard's reads**: its runtime account (made by gcp-observability's
+  Terraform, which must be applied first) may view the log bucket and the
+  observability project's metrics, and Cloud Run across the `apps` folder.
 - **Budget** (`main.budget.tf`).
 
 Its own state is in the bucket it creates, under `bootstrap/`, where the
@@ -106,11 +109,13 @@ No modules.
 | [google_bigquery_dataset_iam_member.billing_reader](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/bigquery_dataset_iam_member) | resource |
 | [google_billing_budget.monthly](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/billing_budget) | resource |
 | [google_folder.apps](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/folder) | resource |
+| [google_folder_iam_member.app_run](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/folder_iam_member) | resource |
 | [google_folder_iam_member.pipeline](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/folder_iam_member) | resource |
 | [google_iam_deny_policy.no_bucket_delete](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/iam_deny_policy) | resource |
 | [google_iam_workload_identity_pool.github](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/iam_workload_identity_pool) | resource |
 | [google_iam_workload_identity_pool_provider.github](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/iam_workload_identity_pool_provider) | resource |
 | [google_logging_folder_sink.estate](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/logging_folder_sink) | resource |
+| [google_logging_log_view_iam_member.app](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/logging_log_view_iam_member) | resource |
 | [google_logging_project_bucket_config.estate](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/logging_project_bucket_config) | resource |
 | [google_logging_project_sink.estate](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/logging_project_sink) | resource |
 | [google_monitoring_monitored_project.this](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/monitoring_monitored_project) | resource |
@@ -120,6 +125,7 @@ No modules.
 | [google_project_iam_custom_role.app_service_accounts](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_custom_role) | resource |
 | [google_project_iam_member.app_deploy](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.app_deploy_service_accounts](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
+| [google_project_iam_member.app_metrics](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.billing_query](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.estate_sink](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.event_writer](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |

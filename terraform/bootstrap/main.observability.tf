@@ -98,3 +98,32 @@ resource "google_project_iam_member" "billing_query" {
   role    = "roles/bigquery.jobUser"
   member  = google_service_account.app_deploy[var.observability_app].member
 }
+
+# What the dashboard itself reads. Its account is created by gcp-observability's
+# Terraform, so apply that first.
+resource "google_logging_log_view_iam_member" "app" {
+  provider = google.platform
+
+  parent   = "projects/${google_logging_project_bucket_config.estate.project}"
+  location = var.region
+  bucket   = google_logging_project_bucket_config.estate.bucket_id
+  name     = "_AllLogs"
+  role     = "roles/logging.viewAccessor"
+  member   = local.observability_reader
+}
+
+resource "google_project_iam_member" "app_metrics" {
+  provider = google.platform
+
+  project = google_project.this[var.observability_project].project_id
+  role    = "roles/monitoring.viewer"
+  member  = local.observability_reader
+}
+
+resource "google_folder_iam_member" "app_run" {
+  provider = google.platform
+
+  folder = google_folder.apps.name
+  role   = "roles/run.viewer"
+  member = local.observability_reader
+}

@@ -234,6 +234,24 @@ run "observability_cannot_touch_the_log_bucket" {
   }
 }
 
+run "observability_app_only_reads" {
+  command = apply
+
+  assert {
+    condition = alltrue([for m in [
+      google_logging_log_view_iam_member.app.member,
+      google_project_iam_member.app_metrics.member,
+      google_folder_iam_member.app_run.member,
+    ] : m == "serviceAccount:observability-app@jaywithers-observability-dev.iam.gserviceaccount.com"])
+    error_message = "The three reads go to the dashboard's runtime account."
+  }
+
+  assert {
+    condition     = google_logging_log_view_iam_member.app.role == "roles/logging.viewAccessor" && google_project_iam_member.app_metrics.role == "roles/monitoring.viewer" && google_folder_iam_member.app_run.role == "roles/run.viewer"
+    error_message = "The dashboard gets viewer roles only."
+  }
+}
+
 run "adopt_unmanaged_constraint" {
   command = plan
 
