@@ -22,7 +22,7 @@ jobs:
       id-token: write
       contents: read
       issues: write # terraform-pending and deploy-failed issues
-    uses: jay-withers/workflows/.github/workflows/terraform-deploy.yml@135bd05e6de308d16687980cd42d16b0e3ab3689 # v1.43.0
+    uses: jay-withers/workflows/.github/workflows/terraform-deploy.yml@7c91e49b876ad0eedc8c2870b5a5865bf425bc8e # v1.45.5
     with:
       directory: terraform/foundation
       environment: dev
