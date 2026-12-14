@@ -1,8 +1,8 @@
 [tools]
-python = "3.15.2"
+python = "3.15.3"
 pre-commit = "4.7.0"
 # actionlint silently skips run: blocks without shellcheck.
-shellcheck = "0.11.0"
+shellcheck = "0.12.0"
 terraform = "1.17.2"
 tflint = "0.66.0"
 terraform-docs = "0.25.1"
