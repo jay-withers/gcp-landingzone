@@ -3,7 +3,7 @@
 Terraform for the jay-withers Google Cloud foundations: the counterpart of
 [azure-landingzone](https://github.com/jay-withers/azure-landingzone). It
 holds the organization's guardrails, the projects, the Terraform state bucket,
-and the identity pool GitHub Actions signs in through. health is the first app
+and the identity pool GitHub Actions signs in through. health, then finances, are the apps
 here, on Cloud Run in europe-west1.
 
 One component per concern, each its own root module with its own state.
@@ -27,6 +27,7 @@ stuck state lock.
 jaywithers.uk (organization, Cloud Identity Free)
 ├── jaywithers-platform     state bucket, identity pool, apply identity, ghcr.io proxy
 └── apps/                   the apply identity's grants stop here
+    ├── jaywithers-finances-dev
     ├── jaywithers-health-dev
     └── jaywithers-observability-dev   estate log bucket, metrics scope, billing export
 ```
@@ -39,7 +40,7 @@ jaywithers.uk (organization, Cloud Identity Free)
 - No default-service-account Editor grants.
 - Only this directory's identities can be granted roles.
 
-The health and observability projects are the exceptions to that last rule, so
+The finances, health and observability projects are the exceptions to that last rule, so
 their Cloud Run services can be public behind a passcode gate.
 
 ## Cost

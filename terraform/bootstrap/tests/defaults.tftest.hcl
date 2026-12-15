@@ -26,6 +26,15 @@ mock_provider "google" {
 }
 
 override_resource {
+  target = google_service_account.app_deploy["finances"]
+  values = {
+    email  = "finances-deploy@jaywithers-finances-dev.iam.gserviceaccount.com"
+    member = "serviceAccount:finances-deploy@jaywithers-finances-dev.iam.gserviceaccount.com"
+    name   = "projects/jaywithers-finances-dev/serviceAccounts/finances-deploy@jaywithers-finances-dev.iam.gserviceaccount.com"
+  }
+}
+
+override_resource {
   target = google_service_account.app_deploy["health"]
   values = {
     email  = "health-deploy@jaywithers-health-dev.iam.gserviceaccount.com"
@@ -83,7 +92,7 @@ run "guardrails" {
   }
 
   assert {
-    condition     = keys(google_org_policy_policy.public_invoker) == ["health", "observability"]
+    condition     = keys(google_org_policy_policy.public_invoker) == ["finances", "health", "observability"]
     error_message = "Only the two public apps may grant allUsers."
   }
 
@@ -161,6 +170,11 @@ run "apps" {
   }
 
   assert {
+    condition     = endswith(google_service_account_iam_member.app_deploy_federation["finances"].member, "/subject/repo:jay-withers@288264678/finances@1378468658:environment:dev") && google_service_account.app_deploy["finances"].project == "jaywithers-finances-dev"
+    error_message = "finances' deploy identity lives in its own project and trusts its dev environment's subject alone."
+  }
+
+  assert {
     condition     = google_storage_bucket_iam_member.consumer_state["health"].condition[0].expression == "resource.name.startsWith(\"projects/_/buckets/jaywithers-tfstate/objects/health/\")"
     error_message = "health's pipeline reaches health/ only."
   }
@@ -210,12 +224,12 @@ run "observability" {
   }
 
   assert {
-    condition     = toset(keys(google_project_iam_member.event_writer)) == toset(["health", "observability"]) && alltrue([for g in google_project_iam_member.event_writer : g.role == "roles/logging.logWriter" && g.project == "jaywithers-observability-dev"])
+    condition     = toset(keys(google_project_iam_member.event_writer)) == toset(["finances", "health", "observability"]) && alltrue([for g in google_project_iam_member.event_writer : g.role == "roles/logging.logWriter" && g.project == "jaywithers-observability-dev"])
     error_message = "Every app pipeline may write events, and nothing more."
   }
 
   assert {
-    condition     = toset(keys(google_monitoring_monitored_project.this)) == toset(["health", "platform"])
+    condition     = toset(keys(google_monitoring_monitored_project.this)) == toset(["finances", "health", "platform"])
     error_message = "The metrics scope covers every other project."
   }
 
