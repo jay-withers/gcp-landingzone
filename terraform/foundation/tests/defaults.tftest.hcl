@@ -53,8 +53,8 @@ run "readers" {
   command = plan
 
   assert {
-    condition     = keys(google_artifact_registry_repository_iam_member.reader) == ["health", "observability"]
-    error_message = "Only the two apps read through the proxy."
+    condition     = keys(google_artifact_registry_repository_iam_member.reader) == ["finances", "health", "observability"]
+    error_message = "Only the three apps read through the proxy."
   }
 
   assert {

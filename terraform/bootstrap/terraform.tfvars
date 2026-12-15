@@ -43,6 +43,23 @@ projects = {
     ]
   }
 
+  finances = {
+    project_id = "jaywithers-finances-dev"
+    name       = "finances-dev"
+    services = [
+      "cloudresourcemanager.googleapis.com",
+      "cloudscheduler.googleapis.com",
+      "iam.googleapis.com",
+      "iamcredentials.googleapis.com",
+      "logging.googleapis.com",
+      "monitoring.googleapis.com",
+      "run.googleapis.com",
+      "secretmanager.googleapis.com",
+      "serviceusage.googleapis.com",
+      "storage.googleapis.com",
+    ]
+  }
+
   observability = {
     project_id = "jaywithers-observability-dev"
     name       = "observability-dev"
@@ -61,7 +78,7 @@ projects = {
   }
 }
 
-public_invoker_projects = ["health", "observability"]
+public_invoker_projects = ["finances", "health", "observability"]
 
 # Only needed again for a new organization. Google also set
 # essentialcontacts.managed.allowedContactDomains and
@@ -81,6 +98,11 @@ apps = {
   health = {
     project = "health"
     subject = "repo:jay-withers@288264678/health@1377247331:environment:dev"
+  }
+
+  finances = {
+    project = "finances"
+    subject = "repo:jay-withers@288264678/finances@1378468658:environment:dev"
   }
 
   observability = {
