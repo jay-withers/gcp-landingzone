@@ -6,19 +6,9 @@ locals {
 
   platform_project = google_project.this["platform"].project_id
 
-  ai_project = google_project.this["ai"].project_id
-
   observability_reader = "serviceAccount:observability-app@${var.projects[var.observability_project].project_id}.iam.gserviceaccount.com"
 
   health_runtime = "serviceAccount:health@${var.projects["health"].project_id}.iam.gserviceaccount.com"
-
-  ai_caller_members = {
-    for key, c in var.ai_callers : key => (
-      c.service_account != null
-      ? "serviceAccount:${c.service_account}"
-      : "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.aws.name}/attribute.aws_role/${c.aws_role}"
-    )
-  }
 
   project_services = merge([
     for key, p in var.projects : {
