@@ -10,6 +10,14 @@ locals {
 
   health_runtime = "serviceAccount:health@${var.projects["health"].project_id}.iam.gserviceaccount.com"
 
+  ai_caller_members = {
+    for key, c in var.ai_callers : key => (
+      c.service_account != null
+      ? "serviceAccount:${c.service_account}"
+      : "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.aws.name}/attribute.aws_role/${c.aws_role}"
+    )
+  }
+
   project_services = merge([
     for key, p in var.projects : {
       for s in p.services : "${key}/${s}" => {

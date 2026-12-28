@@ -10,6 +10,7 @@ projects = {
     name           = "platform"
     in_apps_folder = false
     services = [
+      "aiplatform.googleapis.com",
       "artifactregistry.googleapis.com",
       "bigquery.googleapis.com",
       "billingbudgets.googleapis.com",
@@ -113,3 +114,15 @@ apps = {
 }
 
 budget_amount = 5
+
+aws_account_id = "346899848944"
+
+ai_callers = {
+  health = {
+    service_account = "health@jaywithers-health-dev.iam.gserviceaccount.com"
+  }
+
+  repo-agent = {
+    aws_role = "repoagent-dev-function"
+  }
+}

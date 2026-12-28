@@ -182,3 +182,37 @@ variable "labels" {
   description = "Extra labels merged onto every labelled resource."
   default     = {}
 }
+
+variable "aws_account_id" {
+  type        = string
+  description = "The estate's AWS account, whose roles in var.ai_callers may call models."
+
+  validation {
+    condition     = can(regex("^[0-9]{12}$", var.aws_account_id))
+    error_message = "aws_account_id is 12 digits."
+  }
+}
+
+variable "ai_callers" {
+  type = map(object({
+    service_account = optional(string)
+    aws_role        = optional(string)
+  }))
+  description = <<-DESCRIPTION
+    Each app allowed to call models in the platform project (main.ai.tf), keyed
+    by its name. Give exactly one of: `service_account`, its Google service
+    account's email, or `aws_role`, the name of the IAM role it runs as in
+    var.aws_account_id.
+  DESCRIPTION
+  default     = {}
+
+  validation {
+    condition     = alltrue([for c in values(var.ai_callers) : (c.service_account == null) != (c.aws_role == null)])
+    error_message = "Each AI caller has exactly one of service_account and aws_role."
+  }
+
+  validation {
+    condition     = alltrue([for c in values(var.ai_callers) : can(regex("^[A-Za-z0-9+=,.@_-]+$", c.aws_role)) if c.aws_role != null])
+    error_message = "aws_role is a role's name, not its ARN or a path."
+  }
+}

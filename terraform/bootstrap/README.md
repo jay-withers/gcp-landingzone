@@ -30,6 +30,10 @@ exists, and no pipeline can sign in until its identity pool does.
   project (`local.app_deploy_roles`) and its state prefix. Plus a deny policy
   on each app project that stops anyone deleting a bucket there: the store
   of record's lock.
+- **Shared AI** (`main.ai.tf`): the platform project is where apps on any cloud
+  call Gemini. Each app in `ai_callers` gets a role holding only
+  `aiplatform.endpoints.predict`: a Google app by its service account, an AWS
+  one by its IAM role, through the `aws-account` identity pool. No keys.
 - **health's model access** (`main.apps.tf`): its runtime account (made by
   health's Terraform, which must be applied first) may call models on Vertex AI
   in its own project, through a custom role with that one permission.
@@ -118,7 +122,9 @@ No modules.
 | [google_folder_iam_member.app_run](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/folder_iam_member) | resource |
 | [google_folder_iam_member.pipeline](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/folder_iam_member) | resource |
 | [google_iam_deny_policy.no_bucket_delete](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/iam_deny_policy) | resource |
+| [google_iam_workload_identity_pool.aws](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/iam_workload_identity_pool) | resource |
 | [google_iam_workload_identity_pool.github](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/iam_workload_identity_pool) | resource |
+| [google_iam_workload_identity_pool_provider.aws](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/iam_workload_identity_pool_provider) | resource |
 | [google_iam_workload_identity_pool_provider.github](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/iam_workload_identity_pool_provider) | resource |
 | [google_logging_folder_sink.estate](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/logging_folder_sink) | resource |
 | [google_logging_log_view_iam_member.app](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/logging_log_view_iam_member) | resource |
@@ -128,8 +134,10 @@ No modules.
 | [google_org_policy_policy.org](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/org_policy_policy) | resource |
 | [google_org_policy_policy.public_invoker](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/org_policy_policy) | resource |
 | [google_project.this](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project) | resource |
+| [google_project_iam_custom_role.ai_caller](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_custom_role) | resource |
 | [google_project_iam_custom_role.app_service_accounts](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_custom_role) | resource |
 | [google_project_iam_custom_role.model_caller](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_custom_role) | resource |
+| [google_project_iam_member.ai_caller](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.app_deploy](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.app_deploy_service_accounts](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.app_metrics](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
@@ -154,8 +162,10 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_ai_callers"></a> [ai\_callers](#input\_ai\_callers) | Each app allowed to call models in the platform project (main.ai.tf), keyed<br/>by its name. Give exactly one of: `service_account`, its Google service<br/>account's email, or `aws_role`, the name of the IAM role it runs as in<br/>var.aws\_account\_id. | <pre>map(object({<br/>    service_account = optional(string)<br/>    aws_role        = optional(string)<br/>  }))</pre> | `{}` | no |
 | <a name="input_allowed_locations"></a> [allowed\_locations](#input\_allowed\_locations) | gcp.resourceLocations' allowed values. Global resources (IAM, the identity pool, budgets) are not subject to it. | `list(string)` | <pre>[<br/>  "in:europe-west1-locations"<br/>]</pre> | no |
 | <a name="input_apps"></a> [apps](#input\_apps) | Each app deployed from its own repo's pipeline, keyed by the app's name,<br/>which is also its state prefix (`prefix = "<key>/<env>"` in its gcs<br/>backend). `project` is its key in var.projects (an app project, in the<br/>apps folder). `subject` is the GitHub environment its pipeline plans,<br/>applies and deploys in, immutable form:<br/>`repo:jay-withers@<owner id>/<repo>@<repo id>:environment:<env>`.<br/><br/>Each gets a `<key>-deploy` service account in its project, federated to<br/>that subject alone, holding local.app\_deploy\_roles on the project and its<br/>state prefix; and its project gets the deny policy against bucket<br/>deletion (main.apps.tf). | <pre>map(object({<br/>    project = string<br/>    subject = string<br/>  }))</pre> | `{}` | no |
+| <a name="input_aws_account_id"></a> [aws\_account\_id](#input\_aws\_account\_id) | The estate's AWS account, whose roles in var.ai\_callers may call models. | `string` | n/a | yes |
 | <a name="input_billing_account"></a> [billing\_account](#input\_billing\_account) | Billing account every project is linked to, and the budget watches. | `string` | n/a | yes |
 | <a name="input_budget_amount"></a> [budget\_amount](#input\_budget\_amount) | Monthly budget, in the billing account's own currency. Alerts at 50% and 100% of actual spend, and at 100% forecast. | `number` | `5` | no |
 | <a name="input_github_owner_id"></a> [github\_owner\_id](#input\_github\_owner\_id) | GitHub's numeric ID for the jay-withers account. The pool trusts tokens from this owner only. | `string` | n/a | yes |

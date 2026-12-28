@@ -60,6 +60,20 @@ override_resource {
 }
 
 override_resource {
+  target = google_project_iam_custom_role.ai_caller
+  values = {
+    name = "projects/jaywithers-platform/roles/aiCaller"
+  }
+}
+
+override_resource {
+  target = google_iam_workload_identity_pool.aws
+  values = {
+    name = "projects/123456789/locations/global/workloadIdentityPools/aws-account"
+  }
+}
+
+override_resource {
   target = google_logging_folder_sink.estate
   values = {
     writer_identity = "serviceAccount:service-folder-1@gcp-sa-logging.iam.gserviceaccount.com"
@@ -226,9 +240,51 @@ run "health_only_calls_models" {
   }
 
   assert {
-    condition     = toset([for k, s in google_project_service.this : k if s.service == "aiplatform.googleapis.com"]) == toset(["health/aiplatform.googleapis.com"])
-    error_message = "Vertex AI is on in health's project alone."
+    condition     = toset([for k, s in google_project_service.this : k if s.service == "aiplatform.googleapis.com"]) == toset(["health/aiplatform.googleapis.com", "platform/aiplatform.googleapis.com"])
+    error_message = "Vertex AI is on in the platform project, and in health's until it has moved."
   }
+}
+
+run "shared_ai" {
+  command = apply
+
+  assert {
+    condition     = google_project_iam_custom_role.ai_caller.permissions == toset(["aiplatform.endpoints.predict"]) && google_project_iam_custom_role.ai_caller.project == "jaywithers-platform"
+    error_message = "The AI caller role calls models and does nothing else, in the platform project."
+  }
+
+  assert {
+    condition = { for k, g in google_project_iam_member.ai_caller : k => g.member } == {
+      health     = "serviceAccount:health@jaywithers-health-dev.iam.gserviceaccount.com"
+      repo-agent = "principalSet://iam.googleapis.com/projects/123456789/locations/global/workloadIdentityPools/aws-account/attribute.aws_role/repoagent-dev-function"
+    }
+    error_message = "Only the named apps' own runtime identities may call models."
+  }
+
+  assert {
+    condition     = alltrue([for g in google_project_iam_member.ai_caller : g.role == "projects/jaywithers-platform/roles/aiCaller" && g.project == "jaywithers-platform"])
+    error_message = "An AI caller holds the one-permission role and nothing else in the platform project."
+  }
+
+  assert {
+    condition     = google_iam_workload_identity_pool_provider.aws.aws[0].account_id == "346899848944" && google_iam_workload_identity_pool_provider.aws.workload_identity_pool_id == "aws-account"
+    error_message = "The AWS pool trusts the estate's account, apart from the GitHub pool."
+  }
+}
+
+run "ai_caller_needs_one_identity" {
+  command = plan
+
+  variables {
+    ai_callers = {
+      both = {
+        service_account = "a@b.iam.gserviceaccount.com"
+        aws_role        = "role"
+      }
+    }
+  }
+
+  expect_failures = [var.ai_callers]
 }
 
 run "observability" {

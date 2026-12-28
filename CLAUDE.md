@@ -62,6 +62,10 @@ its own state: `bootstrap`, applied by hand, and `foundation`, applied by
 - **The domain restriction (`iam.allowedPolicyMemberDomains`) is lifted per
   project, never for the organization.** A project is exempt only if it's in
   `public_invoker_projects`, because it serves a public Cloud Run service.
+- **An `ai_callers` entry grants one permission, on the platform project,
+  which also holds every app's Terraform state.** Never give a caller a
+  predefined role there. Callers use the `eu` endpoint only: `global` may
+  process a prompt anywhere.
 - **The platform project is created with gcloud and imported, never created
   by Terraform.** Personal credentials need a quota project before anything
   else can be planned. Resources on the `google.platform` alias, which bills
