@@ -18,23 +18,24 @@ stuck state lock.
 
 | Component | Owns | Standing cost |
 | --------- | ---- | ------------- |
-| [`bootstrap`](terraform/bootstrap/) | Org policies, the `apps` folder, the `platform` and app projects with their APIs, the state bucket, the GitHub identity pool, this repo's apply identity, each app's deploy identity and its project's no-bucket-delete deny policy, health's grant to call models, the central log bucket and billing export dataset, the monthly budget. Its own state is in that bucket | cents/month |
+| [`bootstrap`](terraform/bootstrap/) | Org policies, the `apps` folder, the `platform` and app projects with their APIs, the state bucket, the GitHub identity pool, this repo's apply identity, each app's deploy identity and its project's no-bucket-delete deny policy, the shared AI's callers and the AWS identity pool, the central log bucket and billing export dataset, the monthly budget. Its own state is in that bucket | cents/month |
 | [`foundation`](terraform/foundation/) | The `ghcr` Artifact Registry remote repository, a 30-day pull-through cache of ghcr.io for Cloud Run, and reader grants for each app project's Cloud Run service agent and deploy identity. State under `gcp-landingzone/foundation` | cents/month |
 
 ## Organization
 
 ```text
 jaywithers.uk (organization, Cloud Identity Free)
-├── jaywithers-platform     state bucket, identity pool, apply identity, ghcr.io proxy
+├── jaywithers-platform     state bucket, identity pools, apply identity, ghcr.io proxy
 └── apps/                   the apply identity's grants stop here
+    ├── jaywithers-ai                  shared AI: Gemini calls, never any data
     ├── jaywithers-finances-dev
     ├── jaywithers-health-dev
     └── jaywithers-observability-dev   estate log bucket, metrics scope, billing export
 ```
 
 **Org policy is the guardrail, as Azure Policy is there:**
-- Nothing outside europe-west1. (health also calls Gemini at its EU endpoint,
-  which may process a prompt elsewhere in the EU.)
+- Nothing outside europe-west1. (The shared AI is Gemini's EU endpoint, which
+  may process a prompt elsewhere in the EU.)
 - No service account keys.
 - No public buckets or per-object ACLs.
 - No default networks.
@@ -52,7 +53,7 @@ Expected under $1/month across the whole estate on GCP:
 - The ghcr.io proxy is cents: storage for 30 days of cached images.
 - Logs are free up to 50 GiB a month per project, and the billing export is
   pennies of BigQuery.
-- health's Gemini calls are a fraction of a cent each. Nothing caps them but
+- The apps' Gemini calls are a fraction of a cent each. Nothing caps them but
   the budget's emails.
 
 There is no credit, unlike Azure's $150, so the budget (5 a month, in the
@@ -82,7 +83,7 @@ account has none, and without an organization there is no org policy.
    `668995077740`) and the billing account (here `01B172-6360A2-5D15E2`).
    Both go in `terraform/bootstrap/terraform.tfvars` as `org_id` and
    `billing_account`, along with the other tenant-bound literals there:
-   project IDs, the bucket name, and the GitHub IDs.
+   project IDs, the bucket name, the AWS account ID and the GitHub IDs.
 
 ### 2. Roles for whoever applies bootstrap
 

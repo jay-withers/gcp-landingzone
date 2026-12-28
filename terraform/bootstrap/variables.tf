@@ -40,8 +40,9 @@ variable "projects" {
   }))
   description = <<-DESCRIPTION
     Projects, keyed by a short name other components use. `platform` is
-    required: it holds the state bucket, the identity pool, the pipeline
-    identity and foundation's Artifact Registry proxy. One project per app,
+    required: it holds the state bucket, the identity pools, the pipeline
+    identity and foundation's Artifact Registry proxy. So is `ai`, the shared AI,
+    which must never hold data (main.ai.tf). Otherwise one project per app,
     the GCP counterpart of a resource group per app.
 
     `project_id` is global and permanent: a deleted project holds its ID for
@@ -49,8 +50,20 @@ variable "projects" {
   DESCRIPTION
 
   validation {
-    condition     = contains(keys(var.projects), "platform")
-    error_message = "projects must contain a platform entry."
+    condition     = length(setsubtract(["platform", "ai"], keys(var.projects))) == 0
+    error_message = "projects must contain platform and ai entries."
+  }
+
+  validation {
+    condition = length(setsubtract(try(var.projects["ai"].services, []), [
+      "aiplatform.googleapis.com",
+      "cloudresourcemanager.googleapis.com",
+      "iam.googleapis.com",
+      "logging.googleapis.com",
+      "monitoring.googleapis.com",
+      "serviceusage.googleapis.com",
+    ])) == 0
+    error_message = "The ai project must hold no data, so it gets no API that stores any: a model call can name a file in its own project."
   }
 
   validation {
@@ -134,6 +147,11 @@ variable "apps" {
   }
 
   validation {
+    condition     = !contains([for a in values(var.apps) : a.project], "ai")
+    error_message = "No app deploys into the ai project: its pipeline's roles could put data there."
+  }
+
+  validation {
     condition     = alltrue([for k in keys(var.apps) : can(regex("^[a-z][a-z0-9-]{0,22}$", k))])
     error_message = "App keys are lowercase, start with a letter, and are at most 23 characters, so `<key>-deploy` is a valid service account ID."
   }
@@ -181,4 +199,38 @@ variable "labels" {
   type        = map(string)
   description = "Extra labels merged onto every labelled resource."
   default     = {}
+}
+
+variable "aws_account_id" {
+  type        = string
+  description = "The estate's AWS account, whose roles in var.ai_callers may call models."
+
+  validation {
+    condition     = can(regex("^[0-9]{12}$", var.aws_account_id))
+    error_message = "aws_account_id is 12 digits."
+  }
+}
+
+variable "ai_callers" {
+  type = map(object({
+    service_account = optional(string)
+    aws_role        = optional(string)
+  }))
+  description = <<-DESCRIPTION
+    Each app allowed to call models in the ai project (main.ai.tf), keyed
+    by its name. Give exactly one of: `service_account`, its Google service
+    account's email, or `aws_role`, the name of the IAM role it runs as in
+    var.aws_account_id.
+  DESCRIPTION
+  default     = {}
+
+  validation {
+    condition     = alltrue([for c in values(var.ai_callers) : (c.service_account == null) != (c.aws_role == null)])
+    error_message = "Each AI caller has exactly one of service_account and aws_role."
+  }
+
+  validation {
+    condition     = alltrue([for c in values(var.ai_callers) : can(regex("^[A-Za-z0-9+=,.@_-]+$", c.aws_role)) if c.aws_role != null])
+    error_message = "aws_role is a role's name, not its ARN or a path."
+  }
 }

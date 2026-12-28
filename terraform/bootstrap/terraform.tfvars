@@ -77,6 +77,20 @@ projects = {
       "storage.googleapis.com",
     ]
   }
+
+  # Never storage.googleapis.com, or anything else that holds data: see main.ai.tf.
+  ai = {
+    project_id = "jaywithers-ai"
+    name       = "shared-ai"
+    services = [
+      "aiplatform.googleapis.com",
+      "cloudresourcemanager.googleapis.com",
+      "iam.googleapis.com",
+      "logging.googleapis.com",
+      "monitoring.googleapis.com",
+      "serviceusage.googleapis.com",
+    ]
+  }
 }
 
 public_invoker_projects = ["finances", "health", "observability"]
@@ -113,3 +127,15 @@ apps = {
 }
 
 budget_amount = 5
+
+aws_account_id = "346899848944"
+
+ai_callers = {
+  health = {
+    service_account = "health@jaywithers-health-dev.iam.gserviceaccount.com"
+  }
+
+  repo-agent = {
+    aws_role = "repoagent-dev-function"
+  }
+}
