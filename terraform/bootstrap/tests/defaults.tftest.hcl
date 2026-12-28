@@ -53,6 +53,13 @@ override_resource {
 }
 
 override_resource {
+  target = google_project_iam_custom_role.model_caller
+  values = {
+    name = "projects/jaywithers-health-dev/roles/modelCaller"
+  }
+}
+
+override_resource {
   target = google_logging_folder_sink.estate
   values = {
     writer_identity = "serviceAccount:service-folder-1@gcp-sa-logging.iam.gserviceaccount.com"
@@ -214,7 +221,7 @@ run "health_only_calls_models" {
   }
 
   assert {
-    condition     = google_project_iam_member.health_model_caller.member == "serviceAccount:health@jaywithers-health-dev.iam.gserviceaccount.com" && google_project_iam_member.health_model_caller.project == "jaywithers-health-dev" && google_project_iam_member.health_model_caller.role == google_project_iam_custom_role.model_caller.name
+    condition     = google_project_iam_member.health_model_caller.member == "serviceAccount:health@jaywithers-health-dev.iam.gserviceaccount.com" && google_project_iam_member.health_model_caller.project == "jaywithers-health-dev" && google_project_iam_member.health_model_caller.role == "projects/jaywithers-health-dev/roles/modelCaller"
     error_message = "Only health's runtime account gets it, on its own project."
   }
 

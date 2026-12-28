@@ -33,7 +33,8 @@ jaywithers.uk (organization, Cloud Identity Free)
 ```
 
 **Org policy is the guardrail, as Azure Policy is there:**
-- Nothing outside europe-west1.
+- Nothing outside europe-west1. (health also calls Gemini at its EU endpoint,
+  which may process a prompt elsewhere in the EU.)
 - No service account keys.
 - No public buckets or per-object ACLs.
 - No default networks.
@@ -51,6 +52,8 @@ Expected under $1/month across the whole estate on GCP:
 - The ghcr.io proxy is cents: storage for 30 days of cached images.
 - Logs are free up to 50 GiB a month per project, and the billing export is
   pennies of BigQuery.
+- health's Gemini calls are a fraction of a cent each. Nothing caps them but
+  the budget's emails.
 
 There is no credit, unlike Azure's $150, so the budget (5 a month, in the
 billing account's currency) emails at 50%, at 100%, and when the month is
@@ -148,7 +151,7 @@ printf 'terraform {\n  backend "local" {}\n}\n' > backend_override.tf
 terraform init && terraform apply
 rm backend_override.tf
 terraform init -migrate-state   # answer yes: copies the local state to gs://jaywithers-tfstate/bootstrap/
-terraform plan                  # no changes
+terraform plan                  # no changes, bar any grants that failed (step 6)
 rm -f terraform.tfstate terraform.tfstate.backup
 ```
 
@@ -161,6 +164,10 @@ clone with gcloud application default credentials. Here this happened on
 Switch the billing export on (Billing -> Billing export -> Standard usage cost,
 project `jaywithers-observability-dev`, dataset `billing_export`). No API does
 it.
+
+On a fresh organization the grants to health's and gcp-observability's runtime
+accounts fail until those repos have been applied. Apply them, then run
+`make apply C=bootstrap` again.
 
 Empty `org_policies_to_adopt` (those policies are in state now) in a PR. A
 second `make plan C=bootstrap` should show no changes.
