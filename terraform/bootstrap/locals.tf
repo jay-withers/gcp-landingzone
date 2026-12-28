@@ -8,6 +8,8 @@ locals {
 
   observability_reader = "serviceAccount:observability-app@${var.projects[var.observability_project].project_id}.iam.gserviceaccount.com"
 
+  health_runtime = "serviceAccount:health@${var.projects["health"].project_id}.iam.gserviceaccount.com"
+
   project_services = merge([
     for key, p in var.projects : {
       for s in p.services : "${key}/${s}" => {

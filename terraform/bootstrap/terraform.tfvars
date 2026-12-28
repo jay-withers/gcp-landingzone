@@ -30,6 +30,7 @@ projects = {
     project_id = "jaywithers-health-dev"
     name       = "health-dev"
     services = [
+      "aiplatform.googleapis.com",
       "cloudresourcemanager.googleapis.com",
       "cloudscheduler.googleapis.com",
       "iam.googleapis.com",
