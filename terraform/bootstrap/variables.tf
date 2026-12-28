@@ -55,8 +55,15 @@ variable "projects" {
   }
 
   validation {
-    condition     = length(setintersection(try(var.projects["ai"].services, []), ["storage.googleapis.com", "bigquery.googleapis.com"])) == 0
-    error_message = "The ai project must hold no data: a model call can name a file in its own project."
+    condition = length(setsubtract(try(var.projects["ai"].services, []), [
+      "aiplatform.googleapis.com",
+      "cloudresourcemanager.googleapis.com",
+      "iam.googleapis.com",
+      "logging.googleapis.com",
+      "monitoring.googleapis.com",
+      "serviceusage.googleapis.com",
+    ])) == 0
+    error_message = "The ai project must hold no data, so it gets no API that stores any: a model call can name a file in its own project."
   }
 
   validation {
@@ -137,6 +144,11 @@ variable "apps" {
   validation {
     condition     = alltrue([for a in values(var.apps) : contains(keys(var.projects), a.project) ? var.projects[a.project].in_apps_folder : false])
     error_message = "Each app's project must be a project in var.projects inside the apps folder."
+  }
+
+  validation {
+    condition     = !contains([for a in values(var.apps) : a.project], "ai")
+    error_message = "No app deploys into the ai project: its pipeline's roles could put data there."
   }
 
   validation {

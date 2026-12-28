@@ -291,11 +291,26 @@ run "ai_project_holds_no_data" {
       health        = { project_id = "jaywithers-health-dev", name = "health", services = [] }
       finances      = { project_id = "jaywithers-finances-dev", name = "finances", services = [] }
       observability = { project_id = "jaywithers-observability-dev", name = "observability", services = [] }
-      ai            = { project_id = "jaywithers-ai", name = "shared-ai", services = ["storage.googleapis.com"] }
+      ai            = { project_id = "jaywithers-ai", name = "shared-ai", services = ["firestore.googleapis.com"] }
     }
   }
 
   expect_failures = [var.projects]
+}
+
+run "app_not_in_ai" {
+  command = plan
+
+  variables {
+    apps = {
+      intruder = {
+        project = "ai"
+        subject = "repo:jay-withers@288264678/x@1:environment:dev"
+      }
+    }
+  }
+
+  expect_failures = [var.apps]
 }
 
 run "ai_caller_needs_an_identity" {
