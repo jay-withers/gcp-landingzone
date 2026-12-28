@@ -30,10 +30,12 @@ exists, and no pipeline can sign in until its identity pool does.
   project (`local.app_deploy_roles`) and its state prefix. Plus a deny policy
   on each app project that stops anyone deleting a bucket there: the store
   of record's lock.
-- **Shared AI** (`main.ai.tf`): the platform project is where apps on any cloud
+- **Shared AI** (`main.ai.tf`): the `ai` project is where apps on any cloud
   call Gemini. Each app in `ai_callers` gets a role holding only
   `aiplatform.endpoints.predict`: a Google app by its service account, an AWS
-  one by its IAM role, through the `aws-account` identity pool. No keys.
+  one by its IAM role, through the `aws-account` identity pool. No keys. The
+  project holds no data and must stay that way: a call can name a file in its own
+  project, which Google may read as itself.
 - **health's model access** (`main.apps.tf`): its runtime account (made by
   health's Terraform, which must be applied first) may call models on Vertex AI
   in its own project, through a custom role with that one permission.
@@ -48,8 +50,8 @@ exists, and no pipeline can sign in until its identity pool does.
 - **The dashboard's reads**: its runtime account (made by gcp-observability's
   Terraform, which must be applied first) may view the log bucket and the
   observability project's metrics, and Cloud Run across the `apps` folder. On a
-  fresh organization the first apply fails on these three and on health's model
-  access, since the accounts don't exist: apply gcp-observability and health,
+  fresh organization the first apply fails on these three and on health's two
+  model grants, since the accounts don't exist: apply gcp-observability and health,
   then apply bootstrap again.
 - **Budget** (`main.budget.tf`).
 
@@ -162,7 +164,7 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| <a name="input_ai_callers"></a> [ai\_callers](#input\_ai\_callers) | Each app allowed to call models in the platform project (main.ai.tf), keyed<br/>by its name. Give exactly one of: `service_account`, its Google service<br/>account's email, or `aws_role`, the name of the IAM role it runs as in<br/>var.aws\_account\_id. | <pre>map(object({<br/>    service_account = optional(string)<br/>    aws_role        = optional(string)<br/>  }))</pre> | `{}` | no |
+| <a name="input_ai_callers"></a> [ai\_callers](#input\_ai\_callers) | Each app allowed to call models in the ai project (main.ai.tf), keyed<br/>by its name. Give exactly one of: `service_account`, its Google service<br/>account's email, or `aws_role`, the name of the IAM role it runs as in<br/>var.aws\_account\_id. | <pre>map(object({<br/>    service_account = optional(string)<br/>    aws_role        = optional(string)<br/>  }))</pre> | `{}` | no |
 | <a name="input_allowed_locations"></a> [allowed\_locations](#input\_allowed\_locations) | gcp.resourceLocations' allowed values. Global resources (IAM, the identity pool, budgets) are not subject to it. | `list(string)` | <pre>[<br/>  "in:europe-west1-locations"<br/>]</pre> | no |
 | <a name="input_apps"></a> [apps](#input\_apps) | Each app deployed from its own repo's pipeline, keyed by the app's name,<br/>which is also its state prefix (`prefix = "<key>/<env>"` in its gcs<br/>backend). `project` is its key in var.projects (an app project, in the<br/>apps folder). `subject` is the GitHub environment its pipeline plans,<br/>applies and deploys in, immutable form:<br/>`repo:jay-withers@<owner id>/<repo>@<repo id>:environment:<env>`.<br/><br/>Each gets a `<key>-deploy` service account in its project, federated to<br/>that subject alone, holding local.app\_deploy\_roles on the project and its<br/>state prefix; and its project gets the deny policy against bucket<br/>deletion (main.apps.tf). | <pre>map(object({<br/>    project = string<br/>    subject = string<br/>  }))</pre> | `{}` | no |
 | <a name="input_aws_account_id"></a> [aws\_account\_id](#input\_aws\_account\_id) | The estate's AWS account, whose roles in var.ai\_callers may call models. | `string` | n/a | yes |
@@ -175,7 +177,7 @@ No modules.
 | <a name="input_org_id"></a> [org\_id](#input\_org\_id) | Numeric ID of the jaywithers.uk organization (Cloud Identity Free). Console: the project picker, or IAM & Admin -> Settings. | `string` | n/a | yes |
 | <a name="input_org_policies_to_adopt"></a> [org\_policies\_to\_adopt](#input\_org\_policies\_to\_adopt) | Constraints already set on the organization when bootstrap first runs (Google sets several on every new organization), imported rather than created. Check with `gcloud org-policies list --organization=<org_id>`. Empty after the first apply has adopted them. | `set(string)` | `[]` | no |
 | <a name="input_pipeline_identity"></a> [pipeline\_identity](#input\_pipeline\_identity) | This repo's CI apply identity (main.pipeline.tf). `subject` is the OIDC<br/>subject of the `apply` GitHub environment, in the immutable form the repo<br/>issues: `repo:jay-withers@<owner id>/gcp-landingzone@<repo id>:environment:apply`. | <pre>object({<br/>    subject = string<br/>  })</pre> | n/a | yes |
-| <a name="input_projects"></a> [projects](#input\_projects) | Projects, keyed by a short name other components use. `platform` is<br/>required: it holds the state bucket, the identity pool, the pipeline<br/>identity and foundation's Artifact Registry proxy. One project per app,<br/>the GCP counterpart of a resource group per app.<br/><br/>`project_id` is global and permanent: a deleted project holds its ID for<br/>30 days and it can never be reused after that. | <pre>map(object({<br/>    project_id = string<br/>    name       = string<br/>    # Under the `apps` folder, where the pipeline identity's grants stop.<br/>    in_apps_folder = optional(bool, true)<br/>    services       = list(string)<br/>  }))</pre> | n/a | yes |
+| <a name="input_projects"></a> [projects](#input\_projects) | Projects, keyed by a short name other components use. `platform` is<br/>required: it holds the state bucket, the identity pools, the pipeline<br/>identity and foundation's Artifact Registry proxy. So is `ai`, the shared AI,<br/>which must never hold data (main.ai.tf). Otherwise one project per app,<br/>the GCP counterpart of a resource group per app.<br/><br/>`project_id` is global and permanent: a deleted project holds its ID for<br/>30 days and it can never be reused after that. | <pre>map(object({<br/>    project_id = string<br/>    name       = string<br/>    # Under the `apps` folder, where the pipeline identity's grants stop.<br/>    in_apps_folder = optional(bool, true)<br/>    services       = list(string)<br/>  }))</pre> | n/a | yes |
 | <a name="input_public_invoker_projects"></a> [public\_invoker\_projects](#input\_public\_invoker\_projects) | Keys of projects exempt from iam.allowedPolicyMemberDomains, so a Cloud Run service there can grant allUsers the invoker role. Each such app's passcode gate is its front door, not IAM. | `set(string)` | `[]` | no |
 | <a name="input_region"></a> [region](#input\_region) | The one region anything is created in. europe-west1 because Cloud Run domain mappings exist there and not in europe-west2. | `string` | `"europe-west1"` | no |
 | <a name="input_state_bucket_name"></a> [state\_bucket\_name](#input\_state\_bucket\_name) | The Terraform state bucket. Bucket names are global. Also written as a literal in versions.tf's backend block, which can't read variables: change both together. | `string` | n/a | yes |

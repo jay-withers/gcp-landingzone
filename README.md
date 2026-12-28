@@ -25,8 +25,9 @@ stuck state lock.
 
 ```text
 jaywithers.uk (organization, Cloud Identity Free)
-├── jaywithers-platform     state bucket, identity pools, apply identity, ghcr.io proxy, shared AI
+├── jaywithers-platform     state bucket, identity pools, apply identity, ghcr.io proxy
 └── apps/                   the apply identity's grants stop here
+    ├── jaywithers-ai                  shared AI: Gemini calls, never any data
     ├── jaywithers-finances-dev
     ├── jaywithers-health-dev
     └── jaywithers-observability-dev   estate log bucket, metrics scope, billing export
@@ -82,7 +83,7 @@ account has none, and without an organization there is no org policy.
    `668995077740`) and the billing account (here `01B172-6360A2-5D15E2`).
    Both go in `terraform/bootstrap/terraform.tfvars` as `org_id` and
    `billing_account`, along with the other tenant-bound literals there:
-   project IDs, the bucket name, and the GitHub IDs.
+   project IDs, the bucket name, the AWS account ID and the GitHub IDs.
 
 ### 2. Roles for whoever applies bootstrap
 

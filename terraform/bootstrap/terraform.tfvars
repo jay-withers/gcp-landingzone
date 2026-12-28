@@ -10,7 +10,6 @@ projects = {
     name           = "platform"
     in_apps_folder = false
     services = [
-      "aiplatform.googleapis.com",
       "artifactregistry.googleapis.com",
       "bigquery.googleapis.com",
       "billingbudgets.googleapis.com",
@@ -76,6 +75,20 @@ projects = {
       "secretmanager.googleapis.com",
       "serviceusage.googleapis.com",
       "storage.googleapis.com",
+    ]
+  }
+
+  # Never storage.googleapis.com, or anything else that holds data: see main.ai.tf.
+  ai = {
+    project_id = "jaywithers-ai"
+    name       = "shared-ai"
+    services = [
+      "aiplatform.googleapis.com",
+      "cloudresourcemanager.googleapis.com",
+      "iam.googleapis.com",
+      "logging.googleapis.com",
+      "monitoring.googleapis.com",
+      "serviceusage.googleapis.com",
     ]
   }
 }

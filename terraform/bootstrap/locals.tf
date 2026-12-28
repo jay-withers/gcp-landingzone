@@ -6,6 +6,8 @@ locals {
 
   platform_project = google_project.this["platform"].project_id
 
+  ai_project = google_project.this["ai"].project_id
+
   observability_reader = "serviceAccount:observability-app@${var.projects[var.observability_project].project_id}.iam.gserviceaccount.com"
 
   health_runtime = "serviceAccount:health@${var.projects["health"].project_id}.iam.gserviceaccount.com"

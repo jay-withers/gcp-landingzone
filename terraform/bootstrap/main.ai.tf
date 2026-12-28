@@ -1,10 +1,11 @@
-# The estate's shared AI: apps on any cloud call Gemini in the platform project,
-# through appkit.ai or their own client. One permission, not
-# roles/aiplatform.user, which can also create and delete Vertex AI resources.
+# The estate's shared AI: apps on any cloud call Gemini in the ai project, through
+# appkit.ai or their own client. The project holds no data, because a request can
+# name a file in its own project's buckets, which Google may read as itself.
+# One permission, not roles/aiplatform.user, which can also create resources.
 resource "google_project_iam_custom_role" "ai_caller" {
   provider = google.platform
 
-  project     = local.platform_project
+  project     = local.ai_project
   role_id     = "aiCaller"
   title       = "AI caller"
   description = "Call a model on Vertex AI, and nothing else there"
@@ -17,7 +18,7 @@ resource "google_project_iam_member" "ai_caller" {
   provider = google.platform
   for_each = local.ai_caller_members
 
-  project = local.platform_project
+  project = local.ai_project
   role    = google_project_iam_custom_role.ai_caller.name
   member  = each.value
 }

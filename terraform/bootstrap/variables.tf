@@ -40,8 +40,9 @@ variable "projects" {
   }))
   description = <<-DESCRIPTION
     Projects, keyed by a short name other components use. `platform` is
-    required: it holds the state bucket, the identity pool, the pipeline
-    identity and foundation's Artifact Registry proxy. One project per app,
+    required: it holds the state bucket, the identity pools, the pipeline
+    identity and foundation's Artifact Registry proxy. So is `ai`, the shared AI,
+    which must never hold data (main.ai.tf). Otherwise one project per app,
     the GCP counterpart of a resource group per app.
 
     `project_id` is global and permanent: a deleted project holds its ID for
@@ -49,8 +50,13 @@ variable "projects" {
   DESCRIPTION
 
   validation {
-    condition     = contains(keys(var.projects), "platform")
-    error_message = "projects must contain a platform entry."
+    condition     = length(setsubtract(["platform", "ai"], keys(var.projects))) == 0
+    error_message = "projects must contain platform and ai entries."
+  }
+
+  validation {
+    condition     = length(setintersection(try(var.projects["ai"].services, []), ["storage.googleapis.com", "bigquery.googleapis.com"])) == 0
+    error_message = "The ai project must hold no data: a model call can name a file in its own project."
   }
 
   validation {
@@ -199,7 +205,7 @@ variable "ai_callers" {
     aws_role        = optional(string)
   }))
   description = <<-DESCRIPTION
-    Each app allowed to call models in the platform project (main.ai.tf), keyed
+    Each app allowed to call models in the ai project (main.ai.tf), keyed
     by its name. Give exactly one of: `service_account`, its Google service
     account's email, or `aws_role`, the name of the IAM role it runs as in
     var.aws_account_id.
