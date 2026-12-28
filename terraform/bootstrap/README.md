@@ -30,6 +30,9 @@ exists, and no pipeline can sign in until its identity pool does.
   project (`local.app_deploy_roles`) and its state prefix. Plus a deny policy
   on each app project that stops anyone deleting a bucket there: the store
   of record's lock.
+- **health's model access** (`main.apps.tf`): its runtime account (made by
+  health's Terraform, which must be applied first) may call models on Vertex AI
+  in its own project, through a custom role with that one permission.
 - **Central logs** (`main.observability.tf`), for jay-withers/gcp-observability:
   a 30-day `estate` log bucket in the observability project, fed by sinks on
   the `apps` folder and the platform project; each app pipeline may write
@@ -41,8 +44,9 @@ exists, and no pipeline can sign in until its identity pool does.
 - **The dashboard's reads**: its runtime account (made by gcp-observability's
   Terraform, which must be applied first) may view the log bucket and the
   observability project's metrics, and Cloud Run across the `apps` folder. On a
-  fresh organization the first apply fails on these three, since the account
-  doesn't exist: apply gcp-observability, then apply bootstrap again.
+  fresh organization the first apply fails on these three and on health's model
+  access, since the accounts don't exist: apply gcp-observability and health,
+  then apply bootstrap again.
 - **Budget** (`main.budget.tf`).
 
 Its own state is in the bucket it creates, under `bootstrap/`, where the
@@ -125,12 +129,14 @@ No modules.
 | [google_org_policy_policy.public_invoker](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/org_policy_policy) | resource |
 | [google_project.this](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project) | resource |
 | [google_project_iam_custom_role.app_service_accounts](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_custom_role) | resource |
+| [google_project_iam_custom_role.model_caller](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_custom_role) | resource |
 | [google_project_iam_member.app_deploy](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.app_deploy_service_accounts](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.app_metrics](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.billing_query](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.estate_sink](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.event_writer](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
+| [google_project_iam_member.health_model_caller](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_iam_member.pipeline_platform](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_iam_member) | resource |
 | [google_project_service.this](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/project_service) | resource |
 | [google_service_account.app_deploy](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/service_account) | resource |

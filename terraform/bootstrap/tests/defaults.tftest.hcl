@@ -205,6 +205,25 @@ run "apps" {
   }
 }
 
+run "health_only_calls_models" {
+  command = apply
+
+  assert {
+    condition     = google_project_iam_custom_role.model_caller.permissions == toset(["aiplatform.endpoints.predict"]) && google_project_iam_custom_role.model_caller.project == "jaywithers-health-dev"
+    error_message = "The model caller role calls models and does nothing else, in health's project."
+  }
+
+  assert {
+    condition     = google_project_iam_member.health_model_caller.member == "serviceAccount:health@jaywithers-health-dev.iam.gserviceaccount.com" && google_project_iam_member.health_model_caller.project == "jaywithers-health-dev" && google_project_iam_member.health_model_caller.role == google_project_iam_custom_role.model_caller.name
+    error_message = "Only health's runtime account gets it, on its own project."
+  }
+
+  assert {
+    condition     = toset([for k, s in google_project_service.this : k if s.service == "aiplatform.googleapis.com"]) == toset(["health/aiplatform.googleapis.com"])
+    error_message = "Vertex AI is on in health's project alone."
+  }
+}
+
 run "observability" {
   command = apply
 

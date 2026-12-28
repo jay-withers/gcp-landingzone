@@ -66,6 +66,29 @@ resource "google_project_iam_member" "app_deploy" {
   member  = google_service_account.app_deploy[each.value.app].member
 }
 
+# health's insights and chat call Gemini. One permission, not
+# roles/aiplatform.user, which can also create and delete Vertex AI resources.
+resource "google_project_iam_custom_role" "model_caller" {
+  provider = google.platform
+
+  project     = google_project.this["health"].project_id
+  role_id     = "modelCaller"
+  title       = "Model caller"
+  description = "Call a model on Vertex AI, and nothing else there"
+  permissions = ["aiplatform.endpoints.predict"]
+
+  depends_on = [google_project_service.this]
+}
+
+# The account is created by health's Terraform, so apply that first.
+resource "google_project_iam_member" "health_model_caller" {
+  provider = google.platform
+
+  project = google_project.this["health"].project_id
+  role    = google_project_iam_custom_role.model_caller.name
+  member  = local.health_runtime
+}
+
 # A deny policy wins over every allow, so no one can delete a bucket in an app
 # project, not even an owner. Applying it needs roles/iam.denyAdmin.
 resource "google_iam_deny_policy" "no_bucket_delete" {
